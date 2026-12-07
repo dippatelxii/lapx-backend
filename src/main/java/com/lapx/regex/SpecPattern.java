@@ -2,7 +2,7 @@ package com.lapx.regex;
 
 import java.util.regex.Pattern;
 
-/** Named regex patterns for pulling laptop specs and other data out of free text (titles, crawled pages). */
+/** Named regex patterns for pulling laptop specs and other data out of free text (titles, page text). */
 public enum SpecPattern {
     /** "16GB", "16 GB DDR5", "32GB RAM" - 1-2 digit or 128 GB not followed by a storage word. */
     RAM("\\b(?:\\d{1,2}|128)\\s?GB\\b(?!\\s?(?:SSD|HDD|eMMC|NVMe|PCIe|UFS|storage|flash))(?:\\s?(?:LP)?DDR\\d[Xx]?)?",

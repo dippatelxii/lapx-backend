@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * MANDATORY FEATURE: Spell checking.
  *
- * Vocabulary = every word that exists in the scraped/crawled text, with its frequency.
+ * Vocabulary = every word that exists in the scraped text, with its frequency.
  * For an unknown word, every vocabulary word within {@code maxDistance} edits ({@link EditDistance})
  * is a candidate; candidates are ranked by distance, then by how common the word is.
  */

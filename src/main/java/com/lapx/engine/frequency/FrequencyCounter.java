@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * MANDATORY FEATURE: Frequency count.
- * Number of occurrences of a word in a piece of text (a crawled page's text, or a laptop's search_text).
+ * Number of occurrences of a word in a piece of text (a product page's text, or a laptop's search_text).
  * Matching is case-insensitive on whole tokens, so "i7" does not match inside "i7-13700h".
  * A multi-word input ("gaming laptop") counts occurrences of that exact phrase.
  */

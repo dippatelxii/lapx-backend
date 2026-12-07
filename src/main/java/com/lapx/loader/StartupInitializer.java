@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 /** On startup: import CSV (if DB empty) then build the in-memory search structures. */
@@ -19,9 +20,11 @@ public class StartupInitializer implements ApplicationRunner {
     private final LaptopRepository laptopRepository;
     private final SearchEngine searchEngine;
     private final LapxProperties properties;
+    private final Environment environment;
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
+        if (environment.containsProperty("lapx.import.file")) return;   // import-script mode: see ImportRunner
         if (properties.data().loadOnStartup()) {
             csvLaptopLoader.loadIfEmpty();
         }

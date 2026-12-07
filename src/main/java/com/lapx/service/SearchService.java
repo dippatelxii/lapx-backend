@@ -145,7 +145,7 @@ public class SearchService {
         }
         String u = url.trim();
         try {
-            Document doc = Jsoup.connect(u).userAgent(properties.crawler().userAgent()).timeout(10_000).get();
+            Document doc = Jsoup.connect(u).userAgent(properties.http().userAgent()).timeout(10_000).get();
             if (!doc.title().toLowerCase().contains("just a moment")) {
                 String text = doc.body() == null ? "" : doc.body().text();
                 return new WordFrequencyDto(word, u, FrequencyCounter.count(word, text), "live page",

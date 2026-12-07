@@ -30,22 +30,41 @@ On startup:
 
 ```bash
 mvn spring-boot:run      # http://localhost:8080
-mvn test                 # unit tests for every algorithm, the regexes and the site parsers
+mvn test                 # unit tests: algorithms, regexes, CSV merge
 ```
 
 Override config with env vars `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `CORS_ORIGINS`, `LAPX_CSV_PATH`.
 
-## Crawler notes
+## Crawled data -> database
 
-`POST /api/admin/crawl?site=Canada Computers&maxPages=20` (JWT required). The crawler obeys robots.txt,
-waits 1 s between requests, and reads XML sitemaps when a site's listing pages are built with JavaScript.
-Known product URLs are updated in place (price, date); new ones are inserted.
+```
+data/raw/*.csv  (one file per crawler, each with its own columns)
+      │  ./scripts/merge-csv.sh                      (no database needed)
+      │    1. data validation with regex   -> bad rows to *_rejected.csv with the reason
+      │    2. finding patterns with regex  -> brand, CPU, RAM, storage, screen, GPU, OS from titles
+      │    3. remove duplicate URLs, group the same laptop across sites
+      ▼
+data/processed/lapx_merged_<time>.csv   (same columns as lapx_laptops_merged.csv)
+      │  ./scripts/load-db.sh [--replace] [file]
+      ▼
+PostgreSQL  laptops table
+```
 
-| Site | Status (Dec 2026) |
-|---|---|
-| Canada Computers | Works: product URLs from `sitemap.xml`, data from schema.org JSON-LD |
-| HomeGadgets | Parser written for its JSON-LD + `/laptops?page=N` listing; robots.txt allows generic crawlers |
-| Newegg, PC Canada | Cloudflare bot challenge (HTTP 403) - reported as `blocked`; data comes from the CSV |
+```bash
+./scripts/merge-csv.sh                 # merges every .csv in data/raw/, prints a report
+./scripts/load-db.sh                   # newest merged file -> DB (upsert: known URL = new price, new URL = insert)
+./scripts/load-db.sh --replace         # empty the laptops table first (also clears wishlists / recently viewed)
+```
+
+| Crawler file | Columns | Notes |
+|---|---|---|
+| Canada Computers | Category, Product Name, Price, Product URL | |
+| Newegg / PC Canada | Item ID, Title, Price, Shipping, Product Link | same header - site comes from the URL |
+| HomeGadgets | Title, Price, PageNumber, URL | Price column is unreliable; the price is read from the title ("... from $1,860.95") |
+
+Regex code: `regex/DataValidator` (validation patterns), `pipeline/RowValidator` (applies them per row),
+`regex/SpecExtractor` (spec patterns). If the backend is running while you load, refresh its search index
+afterwards: restart it or `POST /api/admin/reindex`.
 
 ## Package layout (`com.lapx`)
 
@@ -57,15 +76,15 @@ Known product URLs are updated in place (price, date); new ones are inserted.
 | `service` | Business logic | all |
 | `dto.request` / `dto.response` | API payloads (Java records) | all |
 | `entity` / `repository` | JPA entities + Spring Data repositories | all |
-| `crawler` | BFS `WebCrawler`, jsoup `HtmlParser` | Web crawler, HTML parser |
-| `crawler.parser` | One `SiteParser` per retailer | Web crawler |
 | `engine` | `SearchEngine` facade + `Tokenizer` | |
 | `engine.index` | `InvertedIndex` | Inverted indexing |
 | `engine.completion` | `Trie` | Word completion |
 | `engine.spellcheck` | `EditDistance`, `SpellChecker` | Spell checking |
 | `engine.frequency` | `FrequencyCounter` | Frequency count |
 | `engine.ranking` | `PageRanker` (max-heap) | Page ranking |
-| `regex` | `DataValidator`, `PatternFinder`, `SpecPattern` | Regex validation, Regex patterns |
+| `pipeline` | `RawCsvReader`, `RowValidator`, `MergeTool` (merge-csv.sh) | Regex validation + regex patterns on crawled CSVs |
+| `importer` | `LaptopCsvDbLoader`, `ImportRunner` (load-db.sh) | Store merged CSV in the DB |
+| `regex` | `DataValidator`, `SpecExtractor`, `PatternFinder`, `SpecPattern` | Regex validation, Regex patterns |
 | `sorting` | `SortAlgorithms` (merge/quick sort), comparators | Sorting |
 | `filter` | `LaptopSpecifications` (JPA Criteria) | Multi-criteria filtering |
 | `similarity` | `FeatureExtractor`, `SimilarityMetrics` | Product similarity |
@@ -92,6 +111,6 @@ with their own tables (see `db/migration/V1__init_schema.sql`).
 | POST | `/api/search/patterns` | – | Regex pattern finder over text |
 | GET | `/api/compare?ids=1,2` · `/api/compare/export?ids=1,2&format=csv\|pdf` | – | Compare / export |
 | GET/POST/DELETE | `/api/wishlist[/{laptopId}]` · GET `/api/wishlist/ids` | JWT | Wishlist |
+| POST | `/api/admin/import?file=&replace=` · `/api/admin/reindex` | JWT | Load merged CSV · rebuild search index |
 | GET/DELETE | `/api/history` | JWT | Search history |
 | GET | `/api/recently-viewed` | JWT | Recently viewed |
-| GET/POST | `/api/admin/crawl/sites` · `/api/admin/crawl?site&maxPages` | JWT | Trigger crawler |

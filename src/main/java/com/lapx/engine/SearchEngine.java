@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * Facade over the in-memory search structures (inverted index, trie, spell checker, ranker).
- * Built from the laptops table at startup and rebuilt after a crawl. A rebuild creates new structures
+ * Built from the laptops table at startup; call {@link #build} again after the laptops table changes. A rebuild creates new structures
  * and swaps them in one step, so searches running at the same time never see a half-built index.
  */
 @Slf4j

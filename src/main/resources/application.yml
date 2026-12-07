@@ -28,10 +28,8 @@ lapx:
   data:
     csv-path: ${LAPX_CSV_PATH:data/lapx_laptops_merged.csv}
     load-on-startup: ${LAPX_LOAD_CSV:true}
-  crawler:
-    user-agent: "Mozilla/5.0 (compatible; LapXBot/1.0)"
-    max-pages: 200
-    delay-ms: 1000
+  http:
+    user-agent: "Mozilla/5.0 (compatible; LapXBot/1.0)"   # used by the frequency-count page fetch
   pagination:
     default-size: 10
     max-size: 100

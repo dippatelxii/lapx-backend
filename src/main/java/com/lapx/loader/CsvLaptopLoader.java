@@ -53,7 +53,8 @@ public class CsvLaptopLoader {
         return batch.size();
     }
 
-    private Laptop map(CSVRecord r) {
+    /** Maps one row of a merged CSV (lapx_laptops_merged.csv or data/processed/lapx_merged_*.csv) to a Laptop. */
+    public static Laptop map(CSVRecord r) {
         return Laptop.builder()
                 .lapxId(r.get("lapx_id"))
                 .sourceSite(r.get("source_site"))
