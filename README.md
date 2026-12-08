@@ -3,6 +3,9 @@
 Spring Boot 3 (Java 17) REST API for **LapX** — compare laptop prices across
 Canada Computers, Newegg, PC Canada and HomeGadgets.
 
+> **New here? Follow [SETUP.md](SETUP.md)** — a step-by-step guide from installing the tools to
+> running the database, backend and frontend.
+
 ## Database
 
 PostgreSQL on `localhost:5432`, database `lapx`, user `lapx` / password `lapx`. One-time setup:
@@ -15,7 +18,7 @@ psql postgres -c "CREATE DATABASE lapx OWNER lapx;"
 On startup:
 1. **Flyway** creates/updates the tables from `src/main/resources/db/migration/` (never edit an applied
    migration - add `V2__...sql` instead).
-2. If `laptops` is empty, `data/lapx_laptops_merged.csv` is imported (6,587 rows). Restarts do not re-import.
+2. If `laptops` is empty, `data/lapx_laptops_merged.csv` is imported (6,571 rows). Restarts do not re-import.
    To re-import: `psql -h localhost -U lapx -d lapx -c "TRUNCATE laptops CASCADE"` and restart.
 3. The in-memory search engine (inverted index, trie, spell-check vocabulary) is built from `laptops`.
 
