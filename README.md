@@ -103,7 +103,7 @@ with their own tables (see `db/migration/V1__init_schema.sql`).
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | POST | `/api/auth/register`, `/api/auth/login` | – | Returns JWT |
-| GET | `/api/laptops?minPrice&maxPrice&minRam&minStorage&storageType&cpu&minScreen&brand&site&condition&sort&page&size` | – | Filter / sort / paginate |
+| GET | `/api/laptops?q&minPrice&maxPrice&minRam&minStorage&storageType&cpu&minScreen&brand&site&condition&sort&page&size` | – | Filter / sort / paginate. With `q`: laptops are found and ranked by the inverted index + page ranker; items are `{laptop, score, matchedTerms, queryTerms}` |
 | GET | `/api/laptops/{id}` | – | Detail + prices from every site |
 | GET | `/api/laptops/{id}/similar?limit=5` | – | Similar laptops |
 | GET | `/api/search?q&page&size&sort` | – | Ranked keyword search (+ price sort) + spell suggestions |

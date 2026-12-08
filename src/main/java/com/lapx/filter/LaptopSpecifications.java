@@ -1,7 +1,6 @@
 package com.lapx.filter;
 
 import com.lapx.dto.request.LaptopFilterRequest;
-import com.lapx.engine.Tokenizer;
 import com.lapx.entity.Laptop;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
@@ -40,14 +39,8 @@ public final class LaptopSpecifications {
             addIn(p, cb.lower(root.get("cpuFamily")), f.cpu());
             addIn(p, cb.lower(root.get("brand")), f.brand());
             addIn(p, cb.lower(root.get("sourceSite")), f.site());
-
-            // optional keyword filter on the browse page: every word must appear in search_text
-            if (notBlank(f.q())) {
-                Expression<String> text = cb.lower(cb.coalesce(root.get("searchText"), root.get("title")));
-                for (String token : Tokenizer.tokenize(f.q())) {
-                    p.add(cb.like(text, "%" + token.replace("%", "").replace("_", "") + "%"));
-                }
-            }
+            // Keywords (f.q) are not a SQL filter: LaptopService matches and ranks them with the
+            // inverted index + page ranker, then restricts this query to those laptop ids.
             return cb.and(p.toArray(new Predicate[0]));
         };
     }

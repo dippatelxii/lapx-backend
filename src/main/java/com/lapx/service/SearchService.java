@@ -77,6 +77,7 @@ public class SearchService {
             ranked = SortAlgorithms.mergeSort(ranked, byPrice);   // stable: ties keep relevance order
         }
 
+        int queryTerms = new LinkedHashSet<>(Tokenizer.tokenize(q)).size();
         int p = paginationHelper.page(page);
         int s = paginationHelper.size(size);
         PageResponse<RankedDocument> slice = PageResponse.ofList(ranked, p, s);
@@ -86,7 +87,7 @@ public class SearchService {
                 .stream().collect(Collectors.toMap(Laptop::getId, Function.identity()));
         List<RankedLaptopDto> content = slice.content().stream()
                 .filter(d -> byId.containsKey(d.docId()))
-                .map(d -> new RankedLaptopDto(LaptopDto.from(byId.get(d.docId())), d.score()))
+                .map(d -> new RankedLaptopDto(LaptopDto.from(byId.get(d.docId())), d.score(), d.matchedTerms(), queryTerms))
                 .toList();
 
         List<String> unknown = Tokenizer.tokenize(q).stream().filter(t -> !searchEngine.isKnownWord(t)).distinct().toList();

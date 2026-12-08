@@ -4,6 +4,7 @@ import com.lapx.dto.request.LaptopFilterRequest;
 import com.lapx.dto.response.LaptopDetailDto;
 import com.lapx.dto.response.LaptopDto;
 import com.lapx.dto.response.PageResponse;
+import com.lapx.dto.response.RankedLaptopDto;
 import com.lapx.dto.response.SimilarLaptopDto;
 import com.lapx.security.CurrentUser;
 import com.lapx.service.LaptopService;
@@ -26,7 +27,7 @@ public class LaptopController {
 
     /** Browse with multi-criteria filters, sort and pagination. */
     @GetMapping
-    public PageResponse<LaptopDto> list(LaptopFilterRequest filter) {
+    public PageResponse<RankedLaptopDto> list(LaptopFilterRequest filter) {
         return laptopService.list(filter);
     }
 
