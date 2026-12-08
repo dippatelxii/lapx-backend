@@ -33,7 +33,8 @@ import java.util.stream.Stream;
  *   <li>read every file ({@link RawCsvReader}) - each crawler's columns mapped to common fields</li>
  *   <li><b>data validation with regex</b> ({@link RowValidator}) - bad rows go to a *_rejected.csv with the reason</li>
  *   <li><b>finding patterns with regex</b> ({@link SpecExtractor}) - brand, CPU, RAM, storage, screen, GPU, OS from titles</li>
- *   <li>remove duplicate URLs, group the same laptop across sites, write data/processed/lapx_merged_&lt;time&gt;.csv</li>
+ *   <li>remove duplicate URLs, group the same laptop across sites ({@link ProductMatcher}: part numbers + specs),
+ *       write data/processed/lapx_merged_&lt;time&gt;.csv</li>
  * </ol>
  * Run with scripts/merge-csv.sh. Arguments: {@code <outputDir> <input.csv | inputDir>...}
  */
@@ -108,7 +109,7 @@ public final class MergeTool {
         List<Entry> entries = new ArrayList<>(byUrl.values());
         List<Laptop> laptops = entries.stream().map(Entry::laptop).toList();
         assignIds(laptops);
-        int multiSiteGroups = assignGroups(laptops);
+        int multiSiteGroups = ProductMatcher.assignGroups(laptops);
 
         Files.createDirectories(outputDir);
         String ts = LocalDateTime.now().format(FILE_TS);
@@ -150,29 +151,6 @@ public final class MergeTool {
             for (int i = 2; !taken.add(id); i++) id = base + "-" + i;
             l.setLapxId(id);
         }
-    }
-
-    /**
-     * Same laptop on different sites = same brand, series, CPU, RAM, storage, screen and condition.
-     * Rows missing brand/CPU/RAM/storage are not grouped (the key would be too vague).
-     * @return number of groups that span 2+ sites
-     */
-    private static int assignGroups(List<Laptop> laptops) {
-        for (Laptop l : laptops) {
-            boolean specific = l.getBrand() != null && l.getCpuModel() != null && l.getRamGb() != null && l.getStorageGb() != null;
-            String key = specific ? matchKey(l) : "url:" + l.getProductUrl().toLowerCase(Locale.ROOT);
-            l.setMatchKey(specific ? key : null);
-            l.setGroupId("G" + String.format("%08x", key.hashCode()));
-        }
-        Map<String, List<Laptop>> groups = laptops.stream().collect(Collectors.groupingBy(Laptop::getGroupId, LinkedHashMap::new, Collectors.toList()));
-        return (int) groups.values().stream().filter(g -> g.stream().map(Laptop::getSourceSite).distinct().count() > 1).count();
-    }
-
-    static String matchKey(Laptop l) {
-        return Stream.of(l.getBrand(), l.getSeries(), l.getCpuModel(), str(l.getRamGb()), str(l.getStorageGb()),
-                        l.getScreenIn() == null ? null : l.getScreenIn().stripTrailingZeros().toPlainString(), l.getCondition())
-                .map(v -> v == null ? "" : v.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9.]", ""))
-                .collect(Collectors.joining("|"));
     }
 
     private static String segment(String category, String title) {
@@ -261,9 +239,5 @@ public final class MergeTool {
             }
         }
         return files;
-    }
-
-    private static String str(Integer i) {
-        return i == null ? null : i.toString();
     }
 }

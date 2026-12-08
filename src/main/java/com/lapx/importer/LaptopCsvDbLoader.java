@@ -101,7 +101,8 @@ public class LaptopCsvDbLoader {
         t.setTotalPriceCad(n.getTotalPriceCad());
         t.setScrapedDate(n.getScrapedDate());
         if (n.getSearchText() != null) t.setSearchText(n.getSearchText());
-        if (t.getGroupId() == null) { t.setGroupId(n.getGroupId()); t.setMatchKey(n.getMatchKey()); }
+        // Grouping (same laptop across retailers) is computed by the merge over the whole file, so it always wins
+        if (n.getGroupId() != null) { t.setGroupId(n.getGroupId()); t.setMatchKey(n.getMatchKey()); }
         if (t.getBrand() == null) t.setBrand(n.getBrand());
         if (t.getSeries() == null) t.setSeries(n.getSeries());
         if (t.getCondition() == null) t.setCondition(n.getCondition());

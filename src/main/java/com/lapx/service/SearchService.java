@@ -59,13 +59,14 @@ public class SearchService {
     private final LaptopRepository laptopRepository;
     private final LapxProperties properties;
 
-    public SearchResponse search(String query, Integer page, Integer size, SortOption sort, Optional<User> user) {
+    public SearchResponse search(String query, Integer page, Integer size, SortOption sort, boolean record,
+                                 String client, Optional<User> user) {
         if (query == null || query.isBlank()) throw new BadRequestException("Search query is required");
         String q = query.trim();
         if (!DataValidator.isValidQuery(q)) {
             throw new BadRequestException("Search may only contain letters, digits, spaces and . - + \" (max 100 characters)");
         }
-        searchHistoryService.record(q, user);
+        if (record) searchHistoryService.record(q, client, user);
 
         List<RankedDocument> ranked = searchEngine.search(q);
         if (sort == SortOption.PRICE_ASC || sort == SortOption.PRICE_DESC) {

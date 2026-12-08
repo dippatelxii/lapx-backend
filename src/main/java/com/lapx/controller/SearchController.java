@@ -7,6 +7,7 @@ import com.lapx.dto.response.WordFrequencyDto;
 import com.lapx.security.CurrentUser;
 import com.lapx.service.SearchService;
 import com.lapx.sorting.SortOption;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,8 +26,13 @@ public class SearchController {
     public SearchResponse search(@RequestParam String q,
                                  @RequestParam(required = false) Integer page,
                                  @RequestParam(required = false) Integer size,
-                                 @RequestParam(required = false) SortOption sort) {
-        return searchService.search(q, page, size, sort, currentUser.get());
+                                 @RequestParam(required = false) SortOption sort,
+                                 // false for re-fetches of the same search (paging, sorting) so they are not counted again
+                                 @RequestParam(defaultValue = "true") boolean record,
+                                 HttpServletRequest request) {
+        // Identifies an anonymous browser so a duplicate request for the same search is counted once
+        String client = request.getRemoteAddr() + "|" + request.getHeader("User-Agent");
+        return searchService.search(q, page, size, sort, record, client, currentUser.get());
     }
 
     @GetMapping("/autocomplete")
