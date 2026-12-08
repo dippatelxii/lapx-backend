@@ -11,7 +11,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -34,11 +33,20 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            // Missing/invalid token -> 401 (frontend redirects to /login), not the default 403
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            // Missing/invalid token -> 401 (frontend redirects to /login), not the default 403,
+            // with the same JSON body as every other error (ApiError)
+            .exceptionHandling(ex -> ex.authenticationEntryPoint((request, response, authException) -> {
+                response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                response.setContentType("application/json");
+                response.getWriter().write("{\"status\":401,\"message\":\"Please log in to continue.\",\"fieldErrors\":null,\"timestamp\":\""
+                        + java.time.LocalDateTime.now() + "\"}");
+            }))
             .authorizeHttpRequests(auth -> auth
                 // Public: auth, browsing, searching, comparing
                 .requestMatchers("/api/auth/**").permitAll()
+                // Spring's error page must stay public, otherwise every error a logged-out user hits
+                // (400/404/500) is replaced by a misleading empty 401
+                .requestMatchers("/error").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/laptops/**", "/api/search/**", "/api/compare/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/search/patterns").permitAll()
                 // Everything user-specific needs a JWT
